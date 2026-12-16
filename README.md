@@ -69,6 +69,8 @@ BEYOND-THE-BROWSER/
 ├── docs/
 │   ├── arquitectura.md          # Diagramas detallados de capas, estados, ER y secuencias
 │   └── pruebas.md               # Guía paso a paso del protocolo de supervivencia P01–P10
+├── assets/                      # Directorio para evidencias visuales de pruebas P01–P10
+├── GUION_VIDEO.md               # Libreto técnico minuto a minuto para la defensa (3 integrantes)
 ├── .env.example                 # Plantilla de variables de entorno sin secretos expuestos
 ├── .gitignore
 └── README.md
@@ -76,66 +78,152 @@ BEYOND-THE-BROWSER/
 
 ---
 
-## 5. Requisitos e Instrucciones de Instalación
+## 5. Guía Completa de Instalación y Ejecución Paso a Paso (De Cero a Todo Funcionando)
 
-### Requisitos Previos
-- **Node.js** `>= 22.5.0` (incluye módulo nativo `node:sqlite` para el backend).
-- **Android SDK** (`ANDROID_HOME`) y **JDK** para compilación local con Gradle (o cuenta Expo para compilación en la nube con EAS).
+Esta sección permite que cualquier integrante del equipo o evaluador levante **todo el ecosistema desde cero** en cualquier equipo.
 
-### Paso 1: Instalar e iniciar el Backend
+### 5.1 Requisitos Previos
+- **Git** y **Node.js `>= 22.5.0`** (verificar con `node -v`; Node 22 incluye el motor nativo `node:sqlite` usado por el backend sin requerir compiladores externos).
+- **Para probar la APK en dispositivo real o emulador:** Un teléfono Android (`Android 7.0+ / API 24+`) en la misma red Wi-Fi que la PC, o un Emulador en Android Studio.
+- **Solo si desea recompilar la APK desde el código fuente:** **Android Studio / Android SDK** (`ANDROID_HOME`) y **JDK** (el proyecto incluye soporte para el JBR de Android Studio y Gradle `9.4.1`).
+
+---
+
+### Paso 1: Clonar el Repositorio
+
+```powershell
+git clone https://github.com/SaidJuniorProgrammer/BEYOND-THE-BROWSER.git
+cd BEYOND-THE-BROWSER
+```
+
+---
+
+### Paso 2: Configurar e Iniciar el Backend REST (`backend/`)
+
+#### En Windows (PowerShell):
 ```powershell
 cd backend
 Copy-Item .env.example .env
 npm install
-npm test          # Ejecuta pruebas automatizadas de API, JWT, idempotencia y conflictos
-npm run dev       # Inicia el servidor en http://0.0.0.0:3000 y muestra la IP LAN local
+npm test
+npm run dev
 ```
 
-**Cuentas reales sembradas en SQLite del servidor:**
-- Técnico de Campo: `tecnico@fieldops.ec` / `FieldOps2026!`
-- Supervisor: `supervisor@fieldops.ec` / `Supervisor2026!`
+#### En Linux / macOS (Bash):
+```bash
+cd backend
+cp .env.example .env
+npm install
+npm test
+npm run dev
+```
 
-### Paso 2: Instalar y verificar la Aplicación Móvil
+**¿Qué ocurrirá al ejecutar estos comandos?**
+1. `npm test` valida automáticamente los 7 contratos críticos (salud `/api/health`, login JWT, persistencia SQLite, idempotencia `X-Idempotency-Key`, fusión de conflictos de versión, certificación estricta y revocación de sesión) mostrando `ALL BACKEND TESTS PASSED SUCCESSFULLY!`.
+2. `npm run dev` crea e inicializa automáticamente la base de datos `backend/data/fieldops.db` con usuarios e incidencias reales, levanta el servidor en `0.0.0.0:3000` e **imprime en consola la dirección IP LAN Wi-Fi exacta de tu PC**, por ejemplo:
+   ```text
+   Local:             http://localhost:3000/api/health
+   Emulador Android:  http://10.0.2.2:3000/api
+   Dispositivo Android físico (misma red Wi-Fi):
+     -> http://192.168.100.7:3000/api
+   ```
+
+> **Nota importante sobre Firewall en Windows (para celular físico por Wi-Fi):**
+> Si al probar desde un celular Android físico en la misma red Wi-Fi la petición no llega a tu PC, habilita el puerto `3000` ejecutando una sola vez en PowerShell (como Administrador):
+> ```powershell
+> New-NetFirewallRule -DisplayName "FieldOps Backend TCP 3000" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow
+> ```
+
+**Credenciales sembradas en el servidor listas para usar:**
+| Perfil | Correo | Contraseña |
+|--------|--------|------------|
+| **Técnico de Campo** | `tecnico@fieldops.ec` | `FieldOps2026!` |
+| **Supervisor** | `supervisor@fieldops.ec` | `Supervisor2026!` |
+
+---
+
+### Paso 3: Instalar dependencias del Proyecto Móvil (`mobile/`)
+
+Si deseas revisar tipado, ejecutar entorno de desarrollo o preparar la compilación nativa, abre **otra terminal** desde la raíz del repositorio:
+
 ```powershell
 cd mobile
-Copy-Item .env.example .env
+Copy-Item .env.example .env   # En Linux/macOS: cp .env.example .env
 npm install
-npm run typecheck # Verifica tipado estático TypeScript sin errores
-npx expo start    # Opcional solo durante desarrollo
+npm run typecheck             # Verifica 0 errores de TypeScript en las 7 pantallas y capas
 ```
 
 ---
 
-## 6. Instrucciones de Compilación y Generación de la APK (`RF01`, `RNF11`)
+### Paso 4: Instalar y Conectar la Aplicación en Android
 
-La aplicación genera una **APK Release independiente** que empaqueta el código JavaScript compilado (Hermes bytecode) y los recursos gráficos dentro del instalador, ejecutándose en cualquier teléfono Android **sin requerir Expo Go, Metro Bundler ni conexión con la PC de desarrollo**.
+Tienes **dos caminos** para instalar la aplicación en Android:
 
-### Opción A — Compilación Local Automatizada (Windows PowerShell + Gradle)
-Desde la raíz del repositorio ejecute:
+#### Camino A — Instalar directamente la APK Standalone (Más rápido para evaluar)
+1. Descarga `fieldops-resilience-v1.0.0.apk` desde [GitHub Releases v1.0.0](https://github.com/SaidJuniorProgrammer/BEYOND-THE-BROWSER/releases/tag/v1.0.0) (o tómala de `releases/fieldops-resilience-v1.0.0.apk` si ya la compilaste localmente).
+2. **En teléfono Android físico:** Copia el archivo `.apk` al celular e instálalo directamente (o por cable USB con `adb install -r releases/fieldops-resilience-v1.0.0.apk`).
+3. **En emulador Android Studio:** Arrastra el archivo `.apk` sobre la ventana del emulador encendido para instalarlo automáticamente.
+4. Abre **FieldOps Resilience** en Android:
+   - En la tarjeta **"1. Punto de Enlace del Backend"**:
+     - Si estás en **celular físico**, escribe la IP Wi-Fi que mostró tu backend (ej. `http://192.168.100.7:3000/api`).
+     - Si estás en **Emulador Android Studio**, deja `http://10.0.2.2:3000/api`.
+   - Pulsa **"Verificar disponibilidad (/api/health)"** -> verás `Servidor operativo (...)`.
+   - Pulsa **"Cargar Técnico"** (o escribe `tecnico@fieldops.ec` / `FieldOps2026!`) y toca **"Autenticar e Inicializar Datos Locales"**.
+
+---
+
+## 6. Instrucciones de Compilación de la APK desde Cero (`RF01`, `RNF11`)
+
+La aplicación genera una **APK Release independiente** que empaqueta el bytecode JavaScript compilado (Hermes) y todos los activos gráficos localmente dentro del instalador, ejecutándose **sin requerir Expo Go, Metro Bundler ni cable conectado a la PC**.
+
+### Opción A — Compilación Automatizada en 1 Comando (Windows PowerShell)
+Asegúrate de haber ejecutado `npm install` dentro de `mobile/` y, desde la raíz del repositorio, ejecuta:
 ```powershell
 .\scripts\build-apk.ps1
 ```
-El script ejecuta automáticamente `npx expo prebuild --platform android`, configura `local.properties` con el Android SDK instalado, lanza `.\gradlew.bat assembleRelease` y deposita el instalador listo en:
-```text
-releases/fieldops-resilience-v1.0.0.apk
-```
+El script realiza automáticamente los 4 pasos:
+1. Detecta `ANDROID_HOME` (`%LOCALAPPDATA%\Android\Sdk`) y `JAVA_HOME` (JDK / Android Studio JBR).
+2. Ejecuta `npx expo prebuild --platform android` aplicando el plugin [`mobile/plugins/withCleartextTraffic.js`](mobile/plugins/withCleartextTraffic.js) (habilita tráfico LAN/HTTPS, configura memoria JVM `-Xmx4096m` y aplica `-DCMAKE_OBJECT_PATH_MAX=240` para evitar el límite de 260 caracteres de Windows en C++).
+3. Genera `mobile/android/local.properties` y ejecuta `.\gradlew.bat assembleRelease --no-daemon`.
+4. Copia la APK firmada y lista para instalar en:
+   ```text
+   releases/fieldops-resilience-v1.0.0.apk
+   ```
 
-### Opción B — Compilación Manual paso a paso con Gradle
-```powershell
+### Opción B — Compilación Manual con Gradle (Windows / Linux / macOS)
+```bash
 cd mobile
 npx expo prebuild --platform android
 cd android
-.\gradlew.bat assembleRelease
+# En Windows: .\gradlew.bat assembleRelease
+# En Linux/macOS: ./gradlew assembleRelease
 ```
-La APK firmada quedará disponible en `mobile/android/app/build/outputs/apk/release/app-release.apk`.
+La APK generada quedará en `mobile/android/app/build/outputs/apk/release/app-release.apk`.
 
 ---
 
-## 7. Configuración de los Servicios Remotos
+## 7. Configuración de Servicios Remotos y Recorrido Rápido de Pruebas (P01–P10)
 
-1. Copie [`.env.example`](.env.example) a `backend/.env` y defina un `JWT_SECRET` propio (mínimo 32 caracteres).
-2. Al iniciar `npm run dev` en `backend/`, el servidor escucha en `0.0.0.0:3000` e imprime en consola la dirección LAN Wi-Fi exacta de la estación de trabajo (ej. `http://192.168.1.15:3000/api`).
-3. **Configuración sin reinstalar la APK:** Tanto en la **Pantalla de Login** como en **Perfil / Logs**, el usuario puede ingresar o actualizar dinámicamente la URL del backend (`http://<IP_LAN>:3000/api` en red local o `https://<dominio>/api` en despliegue público HTTPS) y verificar la sonda `/api/health` en tiempo real.
+### Variables de Entorno
+- Plantilla general en [`.env.example`](.env.example), [`backend/.env.example`](backend/.env.example) y [`mobile/.env.example`](mobile/.env.example). Ningún secreto real se versiona en Git (`RNF07`).
+- **Cambio de IP sin reinstalar la APK:** Tanto en la **Pantalla de Login** como dentro de la sesión en la pestaña **Perfil / Logs -> Configuración Dinámica del Servidor**, puedes cambiar la URL del backend en caliente (útil si cambias de red Wi-Fi o si despliegas el backend en un dominio público HTTPS).
+
+### Recorrido Rápido para Ejecutar las 10 Pruebas de Supervivencia en Vivo
+1. **P01 (APK Standalone):** Instala y abre la APK en Android con Metro/Expo cerrados.
+2. **P02 (Login y Datos Reales):** Inicia sesión con el backend encendido; observa el banner verde **CONECTADO AL SERVIDOR** y la fecha de **Última actualización**.
+3. **P03 (Modo Avión):** Activa **Modo Avión** (Wi-Fi y datos apagados) -> el banner pasa a rojo **SIN CONEXIÓN A INTERNET (OFFLINE)**.
+4. **P04 (Reinicio en Frío Offline):** Cierra completamente la app desde recientes de Android manteniendo Modo Avión y vuélvela a abrir -> entra directo al Panel Operativo gracias a `SecureStore` + `SQLite`.
+5. **P05 (Consulta Offline):** Navega por las pestañas, busca/filtra órdenes y abre el **Detalle** y su bitácora sin Internet.
+6. **P06 (Degradación Controlada y Cola Nivel 3):** En el detalle pulsa **Emitir Certificación Remota del Servidor** -> verás el rechazo controlado sin falso éxito (`RF11`). Luego pulsa **+ Nueva Orden** y guarda una incidencia offline -> se guarda en SQLite como **`LOCAL · PENDIENTE CREAR`** y suma `(1)` en la pestaña **Cola Sync**.
+7. **P07 (Reconexión y Sync):** Desactiva Modo Avión -> la cola se sincroniza automáticamente con `X-Idempotency-Key`, el registro pasa a **`CONFIRMADO v1`** y se actualiza la hora de sincronización.
+8. **P08 (Cambio Directo en Servidor):** En otra terminal de la PC ejecuta:
+   ```powershell
+   cd backend
+   npm run demo:server-edit
+   ```
+   Luego desliza hacia abajo (*pull-to-refresh*) o pulsa **Actualizar** en la app -> verás la incidencia subir de versión con la nueva nota `SCADA Centro Control`.
+9. **P09 (Caída del Backend con Internet Activo):** Mantén el Wi-Fi activo en el teléfono, pero detén el backend en la PC con **`Ctrl + C`** y pulsa **Actualizar** en la app -> el banner pasa a ámbar **`RED ACTIVA · SERVIDOR NO DISPONIBLE`** sin borrar ni corromper los datos locales.
+10. **P10 (Recuperación del Backend):** Vuelve a ejecutar `npm run dev` en `backend/` y pulsa **Reintentar** en la app -> vuelve a verde **CONECTADO AL SERVIDOR** sin reinstalar nada.
 
 ---
 
